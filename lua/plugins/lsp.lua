@@ -59,10 +59,19 @@ return {
 
       vim.lsp.config('pyright', {
         capabilities = capabilities,
-        settings = {
-          python = {
-          }
-        }
+        -- Pyright doesn't detect virtualenvs itself, so point it at the nearest .venv,
+        -- searching upwards from the project root. Falls back to `python` on PATH.
+        before_init = function(_, config)
+          if not config.root_dir then return end
+          local python = vim.fs.find('.venv/bin/python', {
+            path = config.root_dir,
+            upward = true,
+            stop = vim.env.HOME,
+          })[1]
+          if python then
+            config.settings.python.pythonPath = python
+          end
+        end,
       })
       vim.lsp.enable('pyright')
 
